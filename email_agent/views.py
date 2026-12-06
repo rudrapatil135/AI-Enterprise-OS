@@ -1,10 +1,13 @@
+
 import logging
-from .llm_classifier import (
-    classify_email_with_gemini,
-    summarize_email_with_gemini,
-)
 import time
-from django.http import HttpResponse, JsonResponse
+
+from .llm_classifier import (
+    classify_email_with_ollama,
+    summarize_email_with_ollama,
+)
+
+from django.http import HttpResponse
 from django.shortcuts import (
     redirect,
     render,
@@ -28,6 +31,11 @@ from .gmail.service import (
 
 logger = logging.getLogger(__name__)
 
+
+# =====================================================
+# GMAIL OAUTH
+# =====================================================
+
 def connect_gmail(request):
     """Start Google OAuth and preserve PKCE values in the session."""
 
@@ -50,6 +58,7 @@ def connect_gmail(request):
 
     except Exception:
         logger.exception("Could not start Gmail OAuth.")
+
         return HttpResponse(
             "Could not start Gmail authorization. "
             "Check the Django terminal.",
@@ -65,12 +74,14 @@ def gmail_callback(request):
             "Google OAuth was denied: %s",
             request.GET.get("error"),
         )
+
         return HttpResponse(
             "Gmail authorization was cancelled or denied.",
             status=400,
         )
 
     saved_state = request.session.get("google_oauth_state")
+
     code_verifier = request.session.get(
         "google_oauth_code_verifier"
     )
@@ -79,6 +90,7 @@ def gmail_callback(request):
         logger.warning(
             "OAuth session missing state or PKCE code verifier."
         )
+
         return HttpResponse(
             "OAuth session expired. Please connect Gmail again.",
             status=400,
@@ -86,6 +98,7 @@ def gmail_callback(request):
 
     if request.GET.get("state") != saved_state:
         logger.warning("Google OAuth state mismatch.")
+
         return HttpResponse(
             "OAuth state mismatch. Please connect Gmail again.",
             status=400,
@@ -111,16 +124,21 @@ def gmail_callback(request):
         }
 
         request.session.pop("google_oauth_state", None)
-        request.session.pop("google_oauth_code_verifier", None)
+        request.session.pop(
+            "google_oauth_code_verifier",
+            None,
+        )
 
         logger.info("Gmail OAuth completed successfully.")
 
         return redirect("email_agent:email_workspace")
+
     except Exception as exc:
         logger.exception(
             "Gmail OAuth callback failed. Exception type: %s",
             type(exc).__name__,
         )
+
         return HttpResponse(
             "Gmail connection failed. Check the Django terminal "
             "for the detailed error.",
@@ -128,10 +146,14 @@ def gmail_callback(request):
         )
 
 
-@login_required(login_url='login')
+# =====================================================
+# FETCH AND CLASSIFY GMAIL EMAILS USING OLLAMA
+# =====================================================
+
+@login_required(login_url="login")
 @require_POST
 def fetch_gmail_emails(request):
-    """Fetch Gmail messages and classify them using Gemini."""
+    """Fetch Gmail messages and classify them using Ollama."""
 
     session_data = request.session.get("gmail_credentials")
 
@@ -140,6 +162,7 @@ def fetch_gmail_emails(request):
             request,
             "Gmail is not connected. Please connect Gmail first."
         )
+
         return redirect("email_agent:email_workspace")
 
     try:
@@ -158,13 +181,17 @@ def fetch_gmail_emails(request):
                 request,
                 "Gmail authorization is invalid. Please reconnect Gmail."
             )
+
             return redirect("email_agent:email_workspace")
 
         # Connect to Gmail API.
         service = get_gmail_service(credentials)
 
         # Fetch latest 20 emails.
-        emails = fetch_latest_emails(service, max_results=20)
+        emails = fetch_latest_emails(
+            service,
+            max_results=20
+        )
 
         saved_count = 0
         updated_count = 0
@@ -189,13 +216,13 @@ def fetch_gmail_emails(request):
                 "user": request.user,
             }
 
-            # Classify new emails or previously unclassified emails.
+            # Classify new or previously unclassified emails.
             if (
                 existing_email is None
                 or not existing_email.classification_reason
             ):
                 try:
-                    result = classify_email_with_gemini(
+                    result = classify_email_with_ollama(
                         sender=email_data["sender"],
                         subject=email_data["subject"],
                         body=email_data["body"],
@@ -213,7 +240,7 @@ def fetch_gmail_emails(request):
                     classification_failed_count += 1
 
                     logger.exception(
-                        "Gemini classification failed for Gmail message."
+                        "Ollama classification failed for Gmail message."
                     )
 
             # Save new emails or update existing emails.
@@ -227,18 +254,18 @@ def fetch_gmail_emails(request):
             else:
                 updated_count += 1
 
-        # Display sync results.
+        # Display synchronization results.
         messages.success(
             request,
             f"Gmail sync completed! {saved_count} new emails saved, "
             f"{updated_count} existing emails updated, "
-            f"and {classified_count} emails classified using Gemini."
+            f"and {classified_count} emails classified using Ollama."
         )
 
         if classification_failed_count:
             messages.warning(
                 request,
-                f"Gemini classification failed for "
+                f"Ollama classification failed for "
                 f"{classification_failed_count} emails. "
                 "Those emails were still saved; retry synchronization "
                 "to attempt classification again."
@@ -251,6 +278,7 @@ def fetch_gmail_emails(request):
             request,
             "Your Gmail authorization has expired. Please reconnect Gmail."
         )
+
         return redirect("email_agent:email_workspace")
 
     except Exception:
@@ -260,43 +288,56 @@ def fetch_gmail_emails(request):
             request,
             "Unable to fetch Gmail messages. Please check the server logs."
         )
+
         return redirect("email_agent:email_inbox")
 
-@login_required(login_url='login')
+
+# =====================================================
+# EMAIL WORKSPACE
+# =====================================================
+
+@login_required(login_url="login")
 def email_workspace(request):
+
     emails = Email.objects.filter(
         user=request.user
-    ).order_by('-received_at')
+    ).order_by("-received_at")
 
     context = {
-        'emails': emails[:10],
-        'total_emails': emails.count(),
-        'unread_emails': emails.filter(is_read=False).count(),
-        'important_emails': emails.filter(
-            priority='IMPORTANT'
+        "emails": emails[:10],
+        "total_emails": emails.count(),
+        "unread_emails": emails.filter(is_read=False).count(),
+        "important_emails": emails.filter(
+            priority="IMPORTANT"
         ).count(),
-        'urgent_emails': emails.filter(
-            priority='URGENT'
+        "urgent_emails": emails.filter(
+            priority="URGENT"
         ).count(),
-        'gmail_connected': bool(
-            request.session.get('gmail_credentials')
+        "gmail_connected": bool(
+            request.session.get("gmail_credentials")
         ),
     }
 
     return render(
         request,
-        'email_agent/workspace.html',
+        "email_agent/workspace.html",
         context
     )
 
-@login_required(login_url='login')
+
+# =====================================================
+# EMAIL INBOX
+# =====================================================
+
+@login_required(login_url="login")
 def email_inbox(request):
+
     emails = Email.objects.filter(
         user=request.user
-    ).order_by('-received_at')
+    ).order_by("-received_at")
 
-    # Search by sender, subject or email body
-    search_query = request.GET.get('q', '').strip()
+    # Search by sender, subject or email body.
+    search_query = request.GET.get("q", "").strip()
 
     if search_query:
         emails = emails.filter(
@@ -305,59 +346,74 @@ def email_inbox(request):
             Q(body__icontains=search_query)
         )
 
-    # Filter emails
-    selected_filter = request.GET.get('filter', 'all')
+    # Filter emails.
+    selected_filter = request.GET.get("filter", "all")
 
-    if selected_filter == 'unread':
+    if selected_filter == "unread":
         emails = emails.filter(is_read=False)
-    elif selected_filter == 'important':
-        emails = emails.filter(priority='IMPORTANT')
-    elif selected_filter == 'urgent':
-        emails = emails.filter(priority='URGENT')
+
+    elif selected_filter == "important":
+        emails = emails.filter(priority="IMPORTANT")
+
+    elif selected_filter == "urgent":
+        emails = emails.filter(priority="URGENT")
 
     context = {
-        'emails': emails,
-        'total_emails': Email.objects.filter(
+        "emails": emails,
+        "total_emails": Email.objects.filter(
             user=request.user
         ).count(),
-        'unread_emails': Email.objects.filter(
+        "unread_emails": Email.objects.filter(
             user=request.user,
             is_read=False
         ).count(),
-        'search_query': search_query,
-        'selected_filter': selected_filter,
+        "search_query": search_query,
+        "selected_filter": selected_filter,
     }
 
     return render(
         request,
-        'email_agent/inbox.html',
+        "email_agent/inbox.html",
         context
     )
 
 
-@login_required(login_url='login')
+# =====================================================
+# EMAIL DETAIL
+# =====================================================
+
+@login_required(login_url="login")
 def email_detail(request, email_id):
+
     email = get_object_or_404(
         Email,
         id=email_id,
         user=request.user
     )
 
-    # Mark the email as read when opened
+    # Mark email as read when opened.
     if not email.is_read:
         email.is_read = True
-        email.save(update_fields=['is_read', 'updated_at'])
+
+        email.save(
+            update_fields=["is_read", "updated_at"]
+        )
 
     return render(
         request,
-        'email_agent/email_detail.html',
-        {'email': email}
+        "email_agent/email_detail.html",
+        {"email": email}
     )
 
-@login_required(login_url='login')
+
+# =====================================================
+# GENERATE EMAIL SUMMARY USING OLLAMA
+# =====================================================
+
+@login_required(login_url="login")
 @require_POST
 def generate_email_summary(request, email_id):
-    """Generate and save an AI summary for a selected email."""
+    """Generate and save an AI summary using local Ollama."""
 
     email = get_object_or_404(
         Email,
@@ -367,33 +423,36 @@ def generate_email_summary(request, email_id):
 
     # Check whether email content is available.
     if not email.body or not email.body.strip():
+
         messages.error(
             request,
             "This email has no content to summarize."
         )
+
         return redirect(
             "email_agent:email_detail",
             email_id=email.id
         )
 
-    # Avoid unnecessary Gemini API calls.
+    # Avoid unnecessary AI requests.
     if email.summary:
+
         messages.info(
             request,
-            "A summary already exists. Use Regenerate Summary to create a new one."
+            "A summary already exists. Use Regenerate Summary "
+            "to create a new one."
         )
+
         return redirect(
             "email_agent:email_detail",
             email_id=email.id
         )
 
     try:
-        import time
-
         start_time = time.time()
 
-        # Generate summary using Gemini.
-        result = summarize_email_with_gemini(
+        # Generate summary using Ollama.
+        result = summarize_email_with_ollama(
             sender=email.sender,
             subject=email.subject,
             body=email.body[:8000]
@@ -403,45 +462,74 @@ def generate_email_summary(request, email_id):
 
         # Save generated insights.
         email.summary = result["summary"]
+
         email.action_items = "\n".join(
             result.get("action_items", [])
         )
-        email.key_points = result.get("key_points", [])
-        email.deadlines = result.get("deadlines", [])
+
+        email.key_points = result.get(
+            "key_points", []
+        )
+
+        email.deadlines = result.get(
+            "deadlines", []
+        )
+
         email.suggested_next_steps = result.get(
             "suggested_next_steps", []
         )
 
-        email.save(update_fields=[
-            "summary",
-            "action_items",
-            "key_points",
-            "deadlines",
-            "suggested_next_steps",
-            "updated_at",
-        ])
+        email.save(
+            update_fields=[
+                "summary",
+                "action_items",
+                "key_points",
+                "deadlines",
+                "suggested_next_steps",
+                "updated_at",
+            ]
+        )
 
         logger.info(
-            "Email summary generated in %.2f seconds for email ID %s.",
+            "Ollama summary generated in %.2f seconds for email ID %s.",
             elapsed_time,
             email.id
         )
 
         messages.success(
             request,
-            f"Email summary generated successfully in {elapsed_time:.1f} seconds."
+            f"Email summary generated successfully in "
+            f"{elapsed_time:.1f} seconds."
         )
 
-    except Exception:
+    except Exception as exc:
+
         logger.exception(
-            "Gemini summarization failed for email ID %s.",
+            "Ollama summarization failed for email ID %s.",
             email.id
         )
 
-        messages.error(
-            request,
-            "Unable to generate the summary. Please try again."
-        )
+        error_message = str(exc)
+
+        if "ConnectionError" in type(exc).__name__:
+            messages.error(
+                request,
+                "Cannot connect to Ollama. Please make sure "
+                "Ollama is running on your computer."
+            )
+
+        elif "Timeout" in type(exc).__name__:
+            messages.error(
+                request,
+                "Ollama took too long to generate the summary. "
+                "Please try again."
+            )
+
+        else:
+            messages.error(
+                request,
+                f"Unable to generate summary: {error_message}"
+            )
 
     return redirect(
         "email_agent:email_detail",

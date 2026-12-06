@@ -1,1 +1,8 @@
-pip freeze > requirements.txt
+
+Django==6.1.1
+google-api-python-client
+google-auth
+google-auth-oauthlib
+google-auth-httplib2
+requests
+python-dotenv
