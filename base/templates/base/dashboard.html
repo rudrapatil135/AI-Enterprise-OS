@@ -1,0 +1,723 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Enterprise OS | Dashboard</title>
+    <!-- Google Fonts & Lucide Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --sidebar-bg: #0f172a;
+            --sidebar-hover: #1e293b;
+            --sidebar-active: #334155;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-light: #eeefef;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --card-bg: #ffffff;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* --- Sidebar --- */
+        .sidebar {
+            width: 270px;
+            background: var(--sidebar-bg);
+            color: #f8fafc;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            border-right: 1px solid #1e293b;
+        }
+
+        .brand-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px 24px;
+            border-bottom: 1px solid #1e293b;
+            margin-bottom: 20px;
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+
+        .brand-text h2 {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            line-height: 1.2;
+        }
+
+        .brand-text span {
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .nav-section {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .nav-label {
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 16px 12px 8px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 10px 14px;
+            margin-bottom: 4px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .nav-link i {
+            width: 18px;
+            height: 18px;
+        }
+
+        .nav-link:hover {
+            background: var(--sidebar-hover);
+            color: #f8fafc;
+            transform: translateX(2px);
+        }
+
+        .nav-link.active {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+        }
+
+        .sidebar-footer {
+            padding-top: 16px;
+            border-top: 1px solid #1e293b;
+        }
+
+        /* --- Main Area --- */
+        .main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .topbar {
+            height: 70px;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 36px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .topbar-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-main);
+            padding: 6px 14px 6px 6px;
+            border-radius: 30px;
+            border: 1px solid var(--border-color);
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .profile-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .content {
+            padding: 36px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Hero Banner */
+        .welcome h1 {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 6px;
+        }
+
+        .welcome p {
+            color: var(--text-muted);
+            font-size: 15px;
+        }
+
+        /* Connection Banner */
+        .connect-card {
+            margin-top: 28px;
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+            color: white;
+            border-radius: var(--radius-lg);
+            padding: 28px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            box-shadow: 0 10px 25px -5px rgba(67, 56, 202, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .connect-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .connect-card-content {
+            max-width: 650px;
+        }
+
+        .connect-card h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .connect-card p {
+            color: #c7d2fe;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .connect-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            color: #312e81;
+            text-decoration: none;
+            padding: 12px 22px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: var(--transition);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .connect-btn:hover {
+            background: #e0e7ff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Section Headers */
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin: 40px 0 20px;
+        }
+
+        .section-heading h2 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .section-heading span {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        /* Workspace Grid */
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .overview-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: var(--transition);
+        }
+
+        .overview-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        }
+
+        .overview-info .label {
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .overview-info .value {
+            font-size: 28px;
+            font-weight: 800;
+            margin-top: 6px;
+            color: var(--text-main);
+        }
+
+        .overview-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-md);
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+        }
+
+        /* Agent Grid */
+        .agent-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .agent-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .agent-card:hover {
+            transform: translateY(-4px);
+            border-color: #cbd5e1;
+            box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.08);
+        }
+
+        .agent-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .agent-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            background: #e0e7ff;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .agent-card h3 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .agent-card p {
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.6;
+            flex: 1;
+        }
+
+        .agent-action {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .agent-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+            transition: var(--transition);
+        }
+
+        .agent-link:hover {
+            color: var(--primary-hover);
+            gap: 10px;
+        }
+
+        .badge-soon {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            background: #f1f5f9;
+            color: var(--text-muted);
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .footer {
+            color: var(--text-muted);
+            text-align: center;
+            font-size: 13px;
+            padding: 40px 10px 20px;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1024px) {
+            .agent-grid, .overview-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+
+            .content {
+                padding: 24px 16px;
+            }
+
+            .topbar {
+                padding: 0 16px;
+            }
+
+            .overview-grid, .agent-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .connect-card {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 24px;
+            }
+
+            .connect-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="brand-header">
+            <div class="brand-logo">
+                <i data-lucide="cpu"></i>
+            </div>
+            <div class="brand-text">
+                <h2>AI Enterprise OS</h2>
+                <span>Automation Platform</span>
+            </div>
+        </div>
+
+        <nav class="nav-section">
+            <div class="nav-label">Workspace</div>
+            <a href="/" class="nav-link active">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+
+            <div class="nav-label">AI Agents</div>
+            <a href="/api/email-agent/gmail/connect/" class="nav-link">
+                <i data-lucide="mail"></i> Email Agent
+            </a>
+            <a href="#" class="nav-link">
+                <i data-lucide="kanban"></i> Project Management
+            </a>
+            <a href="#" class="nav-link">
+                <i data-lucide="file-text"></i> Document Intelligence
+            </a>
+            <a href="#" class="nav-link">
+                <i data-lucide="calendar"></i> Smart Scheduling
+            </a>
+            <a href="#" class="nav-link">
+                <i data-lucide="users"></i> HR Assistant
+            </a>
+            <a href="#" class="nav-link">
+                <i data-lucide="bot"></i> AI Orchestrator
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="/accounts/logout/" class="nav-link">
+                <i data-lucide="log-out"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+
+        <header class="topbar">
+            <div class="topbar-title">Workspace Dashboard</div>
+            <div class="user-profile">
+                <div class="avatar">
+                    {{ request.user.username|slice:":1"|upper }}
+                </div>
+                <span class="profile-name">{{ request.user.username }}</span>
+            </div>
+        </header>
+
+        <div class="content">
+
+            <section class="welcome">
+                <h1>Welcome back, {{ request.user.first_name|default:request.user.username }}! 👋</h1>
+                <p>Your central control room for intelligent enterprise automation.</p>
+            </section>
+
+            <!-- Gmail Connection Banner -->
+            <section class="connect-card">
+                <div class="connect-card-content">
+                    <h2><i data-lucide="mail-plus"></i> Connect your Gmail account</h2>
+                    <p>
+                        Empower your Email Agent to analyze incoming threads, detect high-priority communications, 
+                        and draft context-aware responses automatically.
+                    </p>
+                </div>
+                <a href="/api/email-agent/gmail/connect/" class="connect-btn">
+                    Connect Gmail <i data-lucide="arrow-right"></i>
+                </a>
+            </section>
+
+            <!-- Overview Section -->
+            <div class="section-heading">
+                <h2>Workspace Overview</h2>
+                <span>System health and activity stats</span>
+            </div>
+
+            <section class="overview-grid">
+                <div class="overview-card">
+                    <div class="overview-info">
+                        <div class="label">Available AI Agents</div>
+                        <div class="value">6</div>
+                    </div>
+                    <div class="overview-icon">
+                        <i data-lucide="bot"></i>
+                    </div>
+                </div>
+
+                <div class="overview-card">
+                    <div class="overview-info">
+                        <div class="label">Connected Services</div>
+                        <div class="value">0</div>
+                    </div>
+                    <div class="overview-icon">
+                        <i data-lucide="link"></i>
+                    </div>
+                </div>
+
+                <div class="overview-card">
+                    <div class="overview-info">
+                        <div class="label">Active Automations</div>
+                        <div class="value">0</div>
+                    </div>
+                    <div class="overview-icon">
+                        <i data-lucide="zap"></i>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AI Agents Grid -->
+            <div class="section-heading">
+                <h2>AI Agents</h2>
+                <span>Deploy and interact with enterprise agents</span>
+            </div>
+
+            <section class="agent-grid">
+
+                <!-- Email Agent -->
+                <div class="agent-card">
+                    <div class="agent-header">
+                        <div class="agent-icon">
+                            <i data-lucide="mail"></i>
+                        </div>
+                    </div>
+                    <h3>Email Agent</h3>
+                    <p>
+                        Sync Gmail, auto-categorize urgent inquiries, summarize long email chains, and draft intelligent replies.
+                    </p>
+                    <div class="agent-action">
+                        <a href="/api/email-agent/gmail/connect/" class="agent-link">
+                            Configure Integration <i data-lucide="arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Project Management Agent -->
+                <div class="agent-card">
+                    <div class="agent-header">
+                        <div class="agent-icon" style="background:#fef3c7; color:#d97706;">
+                            <i data-lucide="kanban"></i>
+                        </div>
+                        <span class="badge-soon">Coming Soon</span>
+                    </div>
+                    <h3>Project Management</h3>
+                    <p>
+                        Track task deadlines, auto-assign subtasks, monitor team bandwidth, and generate daily progress reports.
+                    </p>
+                </div>
+
+                <!-- Document Intelligence Agent -->
+                <div class="agent-card">
+                    <div class="agent-header">
+                        <div class="agent-icon" style="background:#e0f2fe; color:#0284c7;">
+                            <i data-lucide="file-text"></i>
+                        </div>
+                        <span class="badge-soon">Coming Soon</span>
+                    </div>
+                    <h3>Document Intelligence</h3>
+                    <p>
+                        Extract key metrics, summarize PDFs, analyze contract terms, and turn unstructured data into actionable insights.
+                    </p>
+                </div>
+
+                <!-- Smart Scheduling Agent -->
+                <div class="agent-card">
+                    <div class="agent-header">
+                        <div class="agent-icon" style="background:#fce7f3; color:#db2777;">
+                            <i data-lucide="calendar"></i>
+                        </div>
+                        <span class="badge-soon">Coming Soon</span>
+                    </div>
+                    <h3>Smart Scheduling</h3>
+                    <p>
+                        Resolve calendar conflicts, schedule cross-timezone meetings, and manage appointment workflows effortlessly.
+                    </p>
+                </div>
+
+                <!-- HR Assistant -->
+                <div class="agent-card">
+                    <div class="agent-header">
+                        <div class="agent-icon" style="background:#dcfce7; color:#16a34a;">
+                            <i data-lucide="users"></i>
+                        </div>
+                        <span class="badge-soon">Coming Soon</span>
+                    </div>
+                    <h3>HR Knowledge Assistant</h3>
+                    <p>
+                        Provide instant 24/7 answers to internal staff questions regarding company policy, benefits, and handbooks.
+                    </p>
+                </div>
+
+                <!-- AI Orchestrator -->
+                <div class="agent-card">
+                    <div class="agent-header">
+                        <div class="agent-icon" style="background:#f3e8ff; color:#9333ea;">
+                            <i data-lucide="sparkles"></i>
+                        </div>
+                        <span class="badge-soon">Coming Soon</span>
+                    </div>
+                    <h3>AI Orchestrator</h3>
+                    <p>
+                        Chain multiple AI agents into complex, automated pipelines to execute end-to-end multi-step business logic.
+                    </p>
+                </div>
+
+            </section>
+
+            <footer class="footer">
+                AI Enterprise OS · Multi-Agent Framework for Intelligent Business Automation
+            </footer>
+
+        </div>
+    </main>
+</div>
+
+<!-- Initialize Lucide Icons -->
+<script>
+    lucide.createIcons();
+</script>
+</body>
+</html>

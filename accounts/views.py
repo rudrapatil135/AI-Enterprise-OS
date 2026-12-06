@@ -1,3 +1,4 @@
+
 from django.shortcuts import render
 from django.shortcuts import render,redirect
 from django.contrib.auth import get_user_model
@@ -26,9 +27,9 @@ def registration(request):
         return redirect('login')
     return render(request,'account/registration.html')
 
+
 def user_login(request):
     if request.method == "POST":
-        print(request.POST)  # Check what Django receives in the terminal
 
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '').strip()
@@ -37,15 +38,28 @@ def user_login(request):
             messages.error(request, "Username and password are required.")
             return redirect('login')
 
-        user = authenticate(username=username, password=password)
+        user = authenticate(
+            request,
+            username=username,
+            password=password
+        )
 
         if user is not None:
             login(request, user)
+
+            print("\n========== LOGIN DEBUG ==========")
+            print("LOGIN SUCCESS")
+            print("User:", request.user)
+            print("Authenticated:", request.user.is_authenticated)
+            print("Session key:", request.session.session_key)
+            print("Session data:", dict(request.session))
+            print("=================================\n")
+
             messages.success(request, "Login Successful")
             return redirect('dashboard')
-        else:
-            messages.error(request, "Invalid username or password")
-            return redirect('login')
+
+        messages.error(request, "Invalid username or password")
+        return redirect('login')
 
     return render(request, 'account/login.html')
 

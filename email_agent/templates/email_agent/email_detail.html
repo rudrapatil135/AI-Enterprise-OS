@@ -1,0 +1,341 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ email.subject|default:"Email Details" }}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <style>
+        body {
+            background: #f4f6fa;
+            font-family: Arial, sans-serif;
+            color: #273142;
+        }
+
+        .email-container {
+            max-width: 1050px;
+            margin: 40px auto;
+            padding: 0 18px;
+        }
+
+        .email-card {
+            background: #fff;
+            border: 1px solid #e8ebf0;
+            border-radius: 14px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+        }
+
+        .email-header {
+            padding: 30px 35px 22px;
+        }
+
+        .email-subject {
+            font-size: 26px;
+            font-weight: 700;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+
+        .metadata-section {
+            padding: 22px 35px;
+            background: #fafbfc;
+            border-top: 1px solid #edf0f4;
+            border-bottom: 1px solid #edf0f4;
+        }
+
+        .sender-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #e8edff;
+            color: #4059b5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .metadata-label {
+            color: #7b8493;
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+
+        .email-content {
+            padding: 30px 35px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .email-body {
+            font-size: 15px;
+            line-height: 1.85;
+            color: #374151;
+            overflow-wrap: anywhere;
+        }
+
+        .summary-section {
+            padding: 25px 35px;
+            background: #fff;
+            border-bottom: 1px solid #edf0f4;
+        }
+
+        .summary-heading {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+
+        .summary-text {
+            font-size: 15px;
+            line-height: 1.8;
+            color: #465267;
+            margin-bottom: 0;
+        }
+
+        .summary-box {
+            background: #f4f6fa;
+            border: 1px solid #e8ebf0;
+            border-radius: 10px;
+            padding: 18px;
+            margin-top: 18px;
+        }
+
+        .classification-section {
+            padding: 24px 35px;
+            background: #fafbfc;
+            border-top: 1px solid #edf0f4;
+        }
+
+        .priority-badge,
+        .category-badge {
+            display: inline-block;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .priority-URGENT {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .priority-IMPORTANT {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .priority-NORMAL {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .priority-LOW {
+            background: #e5e7eb;
+            color: #4b5563;
+        }
+
+        .category-badge {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .classification-reason {
+            color: #606b7b;
+            font-size: 14px;
+            line-height: 1.7;
+            margin-top: 14px;
+        }
+
+        @media (max-width: 600px) {
+            .email-container {
+                margin: 20px auto;
+            }
+
+            .email-header,
+            .metadata-section,
+            .email-content,
+            .summary-section,
+            .classification-section {
+                padding: 22px 18px;
+            }
+
+            .email-subject {
+                font-size: 21px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="email-container">
+
+    <a href="{% url 'email_agent:email_inbox' %}"
+       class="btn btn-outline-secondary mb-3">
+        &larr; Back to Inbox
+    </a>
+
+    <div class="email-card">
+
+        <!-- Email Subject -->
+        <div class="email-header">
+            <div class="email-subject">
+                {{ email.subject|default:"(No Subject)" }}
+            </div>
+        </div>
+
+        <!-- Sender and Metadata -->
+        <div class="metadata-section">
+
+            <div class="d-flex align-items-start gap-3 mb-4">
+
+                <div class="sender-avatar">
+                    {{ email.sender|slice:":1"|upper }}
+                </div>
+
+                <div class="flex-grow-1">
+
+                    <div class="fw-bold mb-1">
+                        {{ email.sender }}
+                    </div>
+
+                    <div class="text-muted small">
+                        To: {{ email.recipient|default:"Not available" }}
+                    </div>
+
+                    <div class="text-muted small mt-2">
+                        {{ email.received_at|date:"d M Y, h:i A" }}
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-sm-6">
+                    <div class="metadata-label">PRIORITY</div>
+
+                    <span class="priority-badge priority-{{ email.priority }}">
+                        {{ email.get_priority_display }}
+                    </span>
+                </div>
+
+                <div class="col-sm-6">
+                    <div class="metadata-label">CATEGORY</div>
+
+                    <span class="category-badge">
+                        {{ email.get_category_display }}
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Gemini AI Email Summary -->
+        <div class="summary-section">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                <h5 class="summary-heading">
+                    ✦ Gemini AI Email Summary
+                </h5>
+
+                <form method="POST"
+                      action="{% url 'email_agent:generate_email_summary' email.id %}">
+
+                    {% csrf_token %}
+
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        {% if email.summary %}
+                            Regenerate Summary
+                        {% else %}
+                            ✦ Summarize Email
+                        {% endif %}
+                    </button>
+
+                </form>
+
+            </div>
+
+            {% if email.summary %}
+
+                <div class="summary-box">
+                    <p class="summary-text">
+                        {{ email.summary }}
+                    </p>
+                </div>
+
+            {% else %}
+
+                <p class="text-muted small mt-3 mb-0">
+                    Click Summarize Email to generate a short paragraph
+                    explaining the email's purpose and important details.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        <!-- Original Email Body -->
+        <div class="email-content">
+
+            <div class="section-title">
+                Email Message
+            </div>
+
+            <div class="email-body">
+                {% if email.body %}
+                    {{ email.body|linebreaksbr }}
+                {% else %}
+                    <span class="text-muted">
+                        No email body available.
+                    </span>
+                {% endif %}
+            </div>
+
+        </div>
+
+        <!-- Gemini Classification -->
+        <div class="classification-section">
+
+            <div class="section-title">
+                Gemini AI Classification
+            </div>
+
+            <div class="classification-reason">
+
+                {% if email.classification_reason %}
+                    {{ email.classification_reason }}
+                {% else %}
+                    <span class="text-muted">
+                        Classification explanation is not available.
+                    </span>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

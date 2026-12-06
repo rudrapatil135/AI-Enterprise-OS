@@ -1,0 +1,829 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Agent | AI Enterprise OS</title>
+    
+    <!-- Google Fonts & Lucide Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --sidebar-bg: #0f172a;
+            --sidebar-hover: #1e293b;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-light: #eef2ff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --card-bg: #ffffff;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* --- Sidebar --- */
+        .sidebar {
+            width: 270px;
+            background: var(--sidebar-bg);
+            color: #f8fafc;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            border-right: 1px solid #1e293b;
+        }
+
+        .brand-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px 24px;
+            border-bottom: 1px solid #1e293b;
+            margin-bottom: 20px;
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+
+        .brand-text h2 {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            line-height: 1.2;
+        }
+
+        .brand-text span {
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .nav-section {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .nav-label {
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 16px 12px 8px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 10px 14px;
+            margin-bottom: 4px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .nav-link i {
+            width: 18px;
+            height: 18px;
+        }
+
+        .nav-link:hover {
+            background: var(--sidebar-hover);
+            color: #f8fafc;
+            transform: translateX(2px);
+        }
+
+        .nav-link.active {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+        }
+
+        /* --- Main Content --- */
+        .main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .topbar {
+            height: 70px;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 36px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .topbar h2 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status.connected {
+            color: #15803d;
+            background: #dcfce7;
+            border: 1px solid #bbf7d0;
+        }
+
+        .status.disconnected {
+            color: #b91c1c;
+            background: #fee2e2;
+            border: 1px solid #fca5a5;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: currentColor;
+        }
+
+        .status.connected .pulse-dot {
+            box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7);
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(22, 163, 74, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+        }
+
+        .content {
+            padding: 36px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .welcome h1 {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 6px;
+        }
+
+        .welcome p {
+            color: var(--text-muted);
+            font-size: 15px;
+        }
+
+        /* --- Connection Banner --- */
+        .connection {
+            margin-top: 28px;
+            padding: 20px 24px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+            transition: var(--transition);
+        }
+
+        .connection:hover {
+            border-color: #cbd5e1;
+        }
+
+        .connection-info h3 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .connection-info p {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .reconnect-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--primary);
+            background: var(--primary-light);
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 700;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+
+        .reconnect-btn:hover {
+            background: #e0e7ff;
+            color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        /* --- Section Titles --- */
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            margin: 36px 0 18px;
+        }
+
+        /* --- Stats Grid --- */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 22px 24px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        }
+
+        .stat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--text-muted);
+        }
+
+        .stat-card p {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .stat-card h2 {
+            font-size: 30px;
+            font-weight: 800;
+            margin-top: 12px;
+            color: var(--text-main);
+            letter-spacing: -1px;
+        }
+
+        /* --- AI Features Modules --- */
+        .modules {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .module {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: var(--transition);
+        }
+
+        .module:hover {
+            transform: translateY(-3px);
+            border-color: #cbd5e1;
+            box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.06);
+        }
+
+        .module-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: var(--radius-md);
+            background: var(--primary-light);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .module h3 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .module p {
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+
+        .module-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--primary);
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        a.module-link:hover {
+            color: var(--primary-hover);
+            gap: 10px;
+        }
+
+        span.module-link {
+            color: var(--text-muted);
+            font-weight: 500;
+            background: #f1f5f9;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            display: inline-block;
+            align-self: flex-start;
+        }
+
+        /* --- Email List Panel --- */
+        .email-panel {
+            margin-top: 36px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+
+        .panel-header {
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            background: #fafafa;
+        }
+
+        .panel-header h2 {
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .view-all {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--primary);
+            font-size: 13px;
+            text-decoration: none;
+            font-weight: 700;
+            transition: var(--transition);
+        }
+
+        .view-all:hover {
+            gap: 10px;
+        }
+
+        .email-row {
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            transition: var(--transition);
+        }
+
+        .email-row:last-child {
+            border-bottom: none;
+        }
+
+        .email-row:hover {
+            background-color: #f8fafc;
+        }
+
+        .email-main {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .email-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .email-info {
+            min-width: 0;
+        }
+
+        .email-info h4 {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .email-info p {
+            color: var(--text-muted);
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .priority {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: #f1f5f9;
+            color: var(--text-muted);
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .urgent {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+        }
+
+        .important {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .empty {
+            padding: 48px 20px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+            padding: 40px 10px;
+        }
+
+        /* Responsiveness */
+        @media (max-width: 1024px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .modules {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 680px) {
+            .sidebar {
+                display: none;
+            }
+
+            .content {
+                padding: 24px 16px;
+            }
+
+            .topbar {
+                padding: 0 16px;
+            }
+
+            .stats,
+            .modules {
+                grid-template-columns: 1fr;
+            }
+
+            .connection {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .reconnect-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="brand-header">
+            <div class="brand-logo">
+                <i data-lucide="cpu"></i>
+            </div>
+            <div class="brand-text">
+                <h2>AI Enterprise OS</h2>
+                <span>Email Intelligence Workspace</span>
+            </div>
+        </div>
+
+        <nav class="nav-section">
+            <div class="nav-label">Workspace</div>
+            <a href="/dashboard/" class="nav-link">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+            <a href="{% url 'email_agent:email_workspace' %}" class="nav-link active">
+                <i data-lucide="pie-chart"></i> Email Overview
+            </a>
+
+            <div class="nav-label">Email Management</div>
+            <a href="{% url 'email_agent:email_inbox' %}" class="nav-link">
+                <i data-lucide="inbox"></i> Inbox
+            </a>
+            <a href="#" class="nav-link">
+                <i data-lucide="star"></i> Important Emails
+            </a>
+            <a href="#" class="nav-link">
+                <i data-lucide="alert-circle"></i> Urgent Emails
+            </a>
+
+            <div class="nav-label">AI Features</div>
+            <a href="#" class="nav-link">
+                <i data-lucide="file-text"></i> Email Summaries
+            </a>
+            <a href="#" class="nav-link">
+                <i data-lucide="check-square"></i> Action Items
+            </a>
+            <a href="#" class="nav-link">
+                <i data-lucide="bot"></i> Email Assistant
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+
+        <header class="topbar">
+            <h2>Email Agent Workspace</h2>
+
+            {% if gmail_connected %}
+                <span class="status connected">
+                    <span class="pulse-dot"></span> Gmail Connected
+                </span>
+            {% else %}
+                <span class="status disconnected">
+                    <span class="pulse-dot"></span> Gmail Disconnected
+                </span>
+            {% endif %}
+        </header>
+
+        <div class="content">
+
+            <section class="welcome">
+                <h1>Email Intelligence Overview</h1>
+                <p>Manage, organize, and automate your inbox using AI tools.</p>
+            </section>
+
+            <!-- Gmail Connection Status Banner -->
+            <section class="connection">
+                <div class="connection-info">
+                    <h3><i data-lucide="mail"></i> Gmail Account Integration</h3>
+                    <p>
+                        {% if gmail_connected %}
+                            Your Gmail authorization is active and syncing smoothly.
+                        {% else %}
+                            Connect your Gmail account to access real-time workspace intelligence.
+                        {% endif %}
+                    </p>
+                </div>
+
+                <a href="{% url 'email_agent:gmail_connect' %}" class="reconnect-btn">
+                    Reconnect Gmail <i data-lucide="refresh-cw"></i>
+                </a>
+            </section>
+
+            <!-- Key Metrics Overview -->
+            <h2 class="section-title">Email Overview</h2>
+
+            <section class="stats">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <p>Total Emails</p>
+                        <i data-lucide="mail"></i>
+                    </div>
+                    <h2>{{ total_emails }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <p>Unread Emails</p>
+                        <i data-lucide="mail-open"></i>
+                    </div>
+                    <h2>{{ unread_emails }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <p>Important Emails</p>
+                        <i data-lucide="bookmark"></i>
+                    </div>
+                    <h2>{{ important_emails }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <p>Urgent Emails</p>
+                        <i data-lucide="bell"></i>
+                    </div>
+                    <h2>{{ urgent_emails }}</h2>
+                </div>
+            </section>
+
+            <!-- AI Email Capabilities Grid -->
+            <h2 class="section-title">AI Email Features</h2>
+
+            <section class="modules">
+                <div class="module">
+                    <div class="module-icon">
+                        <i data-lucide="inbox"></i>
+                    </div>
+                    <h3>Inbox Management</h3>
+                    <p>View, filter, and organize fetched Gmail messages in one central location.</p>
+                    <a href="{% url 'email_agent:email_inbox' %}" class="module-link">
+                        Open Inbox <i data-lucide="arrow-right"></i>
+                    </a>
+                </div>
+
+                <div class="module">
+                    <div class="module-icon" style="background: #fef3c7; color: #d97706;">
+                        <i data-lucide="filter"></i>
+                    </div>
+                    <h3>Priority Detection</h3>
+                    <p>Automatically classify urgent, important, normal, and low-priority messages.</p>
+                    <a href="{% url 'email_agent:email_inbox' %}" class="module-link">
+                        Priority Classification <i data-lucide="arrow-right"></i>
+                    </a>
+                </div>
+
+                <div class="module">
+                    <div class="module-icon" style="background: #e0f2fe; color: #0284c7;">
+                        <i data-lucide="sparkles"></i>
+                    </div>
+                    <h3>AI Email Summarization</h3>
+                    <p>Generate short key-takeaway summaries of long business discussions.</p>
+                    <span class="module-link">Coming Soon</span>
+                </div>
+
+                <div class="module">
+                    <div class="module-icon" style="background: #dcfce7; color: #16a34a;">
+                        <i data-lucide="list-checks"></i>
+                    </div>
+                    <h3>Action Item Extraction</h3>
+                    <p>Extract action items, tasks, and follow-up deadlines automatically.</p>
+                    <span class="module-link">Coming Soon</span>
+                </div>
+
+                <div class="module">
+                    <div class="module-icon" style="background: #f3e8ff; color: #9333ea;">
+                        <i data-lucide="message-square"></i>
+                    </div>
+                    <h3>Email Assistant</h3>
+                    <p>Ask contextual questions and query specific details from your inbox history.</p>
+                    <span class="module-link">Coming Soon</span>
+                </div>
+
+                <div class="module">
+                    <div class="module-icon" style="background: #fce7f3; color: #db2777;">
+                        <i data-lucide="pen-tool"></i>
+                    </div>
+                    <h3>Draft Generator</h3>
+                    <p>Generate professional, tailored responses using AI based on simple prompts.</p>
+                    <span class="module-link">Coming Soon</span>
+                </div>
+            </section>
+
+            <!-- Recent Emails Panel -->
+            <section class="email-panel">
+                <div class="panel-header">
+                    <h2>Recently Fetched Emails</h2>
+                    <a href="{% url 'email_agent:email_inbox' %}" class="view-all">
+                        View All <i data-lucide="arrow-right"></i>
+                    </a>
+                </div>
+
+                {% for email in emails %}
+                    <div class="email-row">
+                        <div class="email-main">
+                            <div class="email-avatar">
+                                {{ email.sender|slice:":1"|upper }}
+                            </div>
+                            <div class="email-info">
+                                <h4>{{ email.sender }}</h4>
+                                <p>{{ email.subject|default:"No Subject" }}</p>
+                            </div>
+                        </div>
+
+                        <span class="priority
+                            {% if email.priority == 'URGENT' %}urgent
+                            {% elif email.priority == 'IMPORTANT' %}important
+                            {% endif %}">
+                            {{ email.get_priority_display }}
+                        </span>
+                    </div>
+                {% empty %}
+                    <div class="empty">
+                        <i data-lucide="mail-search" style="width: 32px; height: 32px; color: var(--text-muted);"></i>
+                        <p>No emails fetched yet. Click <strong>Reconnect Gmail</strong> or sync to import your messages.</p>
+                    </div>
+                {% endfor %}
+            </section>
+
+            <footer class="footer">
+                AI Enterprise OS · Intelligent Email Automation Framework
+            </footer>
+
+        </div>
+    </main>
+</div>
+
+<!-- Initialize Lucide Icons -->
+<script>
+    lucide.createIcons();
+</script>
+</body>
+</html>
