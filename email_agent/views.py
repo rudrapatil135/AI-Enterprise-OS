@@ -5,9 +5,10 @@ import time
 from .llm_classifier import (
     classify_email_with_ollama,
     summarize_email_with_ollama,
+    ask_email_assistant,
 )
 
-from django.http import HttpResponse
+from django.http import HttpResponse, request
 from django.shortcuts import (
     redirect,
     render,
@@ -28,7 +29,11 @@ from .gmail.service import (
     get_gmail_service,
     fetch_latest_emails,
 )
-
+from .models import (
+    Email,
+    AssistantConversation,
+    AssistantMessage,
+)
 logger = logging.getLogger(__name__)
 
 
@@ -434,20 +439,6 @@ def generate_email_summary(request, email_id):
             email_id=email.id
         )
 
-    # Avoid unnecessary AI requests.
-    if email.summary:
-
-        messages.info(
-            request,
-            "A summary already exists. Use Regenerate Summary "
-            "to create a new one."
-        )
-
-        return redirect(
-            "email_agent:email_detail",
-            email_id=email.id
-        )
-
     try:
         start_time = time.time()
 
@@ -535,3 +526,418 @@ def generate_email_summary(request, email_id):
         "email_agent:email_detail",
         email_id=email.id
     )
+
+# =====================================================
+# EMAIL ASSISTANT - CONTEXT RETRIEVAL
+# =====================================================
+
+def retrieve_email_context(user, question):
+    """
+    Retrieve relevant emails using structured intent detection.
+    Never substitutes unrelated emails when a specific search
+    returns no results.
+    """
+
+    emails_queryset = Email.objects.filter(
+        user=user
+    ).order_by("-received_at")
+
+    # -------------------------------------------------
+    # 1. NORMALIZE QUESTION
+    # -------------------------------------------------
+
+    words = [
+        word.strip(".,?!:;()[]{}\"'").lower()
+        for word in question.lower().split()
+    ]
+
+    normalized_question = " " + " ".join(words) + " "
+
+    def contains_any(keywords):
+        return any(
+            (" " + keyword + " ") in normalized_question
+            for keyword in keywords
+        )
+
+    # -------------------------------------------------
+    # 2. DETECT INTENTS
+    # -------------------------------------------------
+
+    important_keywords = {"important", "importance"}
+
+    urgent_keywords = {
+        "urgent", "urgently", "critical", "emergency"
+    }
+
+    task_keywords = {
+        "task", "tasks", "action", "actions",
+        "pending", "todo", "todos",
+        "followup", "follow-up",
+        "submission", "submit"
+    }
+
+    deadline_keywords = {
+        "deadline", "deadlines", "due",
+        "expiry", "expiration"
+    }
+
+    recent_keywords = {
+        "recent", "latest", "newest", "recently"
+    }
+
+    is_important_question = contains_any(important_keywords)
+    is_urgent_question = contains_any(urgent_keywords)
+    is_task_question = contains_any(task_keywords)
+    is_deadline_question = contains_any(deadline_keywords)
+    is_recent_question = contains_any(recent_keywords)
+
+    # -------------------------------------------------
+    # 3. PRIORITY FILTERING
+    # -------------------------------------------------
+
+    if is_important_question:
+        emails_queryset = emails_queryset.filter(
+            priority="IMPORTANT"
+        )
+
+    elif is_urgent_question:
+        emails_queryset = emails_queryset.filter(
+            priority="URGENT"
+        )
+
+    # -------------------------------------------------
+    # 4. CATEGORY FILTERING
+    # -------------------------------------------------
+
+    category_mapping = {
+        "HR": ["hr", "human resources", "recruitment"],
+        "MEETING": ["meeting", "meetings"],
+        "FINANCE": ["finance", "financial", "payment", "invoice"],
+        "PERSONAL": ["personal"],
+        "PROMOTION": ["promotion", "promotions", "offers"],
+        "NEWSLETTER": ["newsletter", "newsletters"],
+        "WORK": ["work", "office", "project"],
+    }
+
+    detected_category = None
+
+    for category, keywords in category_mapping.items():
+        if contains_any(keywords):
+            detected_category = category
+            break
+
+    if detected_category:
+        emails_queryset = emails_queryset.filter(
+            category=detected_category
+        )
+
+    # -------------------------------------------------
+    # 5. ACTION ITEM FILTERING
+    # -------------------------------------------------
+
+    if is_task_question:
+        emails_queryset = emails_queryset.exclude(
+            action_items__isnull=True
+        ).exclude(
+            action_items__exact=""
+        )
+
+    # -------------------------------------------------
+    # 6. DEADLINE FILTERING
+    # -------------------------------------------------
+
+    if is_deadline_question:
+        emails_queryset = emails_queryset.exclude(
+            deadlines__isnull=True
+        ).exclude(
+            deadlines=[]
+        )
+
+    # -------------------------------------------------
+    # 7. KEYWORD SEARCH
+    # -------------------------------------------------
+
+    stop_words = {
+        "what", "when", "where", "which", "who",
+        "have", "has", "had", "the", "and", "for",
+        "from", "with", "about", "are", "was",
+        "were", "does", "did", "can", "could",
+        "would", "should", "please", "tell", "show",
+        "give", "find", "list", "my", "me", "you",
+        "your", "all", "any", "this", "that", "there",
+        "their", "they", "them", "is", "in", "on",
+        "to", "of", "a", "an", "it", "email", "emails",
+        "mail", "mails", "inbox", "assistant",
+        "important", "importance", "urgent", "urgently",
+        "critical", "emergency", "recent", "latest",
+        "newest", "pending", "task", "tasks", "action",
+        "actions", "deadline", "deadlines", "due",
+        "todo", "todos"
+    }
+
+    search_terms = [
+        word for word in words
+        if len(word) > 2 and word not in stop_words
+    ]
+
+    has_structured_intent = (
+        is_important_question
+        or is_urgent_question
+        or is_task_question
+        or is_deadline_question
+        or detected_category is not None
+    )
+
+    # Apply keyword search to ordinary searches.
+    # Structured requests retain their database filters.
+    if search_terms and not has_structured_intent:
+
+        keyword_query = Q()
+
+        for term in search_terms[:6]:
+            keyword_query |= (
+                Q(sender__icontains=term)
+                | Q(subject__icontains=term)
+                | Q(body__icontains=term)
+                | Q(summary__icontains=term)
+                | Q(action_items__icontains=term)
+            )
+
+        emails_queryset = emails_queryset.filter(
+            keyword_query
+        )
+
+    # -------------------------------------------------
+    # 8. GENERAL RECENT EMAILS
+    # -------------------------------------------------
+
+    if (
+        is_recent_question
+        and not has_structured_intent
+        and not search_terms
+    ):
+        emails_queryset = Email.objects.filter(
+            user=user
+        ).order_by("-received_at")
+
+    # -------------------------------------------------
+    # 9. SELECT MATCHING EMAILS
+    # -------------------------------------------------
+
+    selected_emails = list(
+        emails_queryset.distinct()[:8]
+    )
+
+    if not selected_emails:
+        return (
+            "No matching emails were found in the user's inbox. "
+            "Do not invent information or substitute unrelated emails.",
+            []
+        )
+
+    # -------------------------------------------------
+    # 10. BUILD EMAIL CONTEXT
+    # -------------------------------------------------
+
+    context_parts = []
+
+    for index, email in enumerate(selected_emails, start=1):
+
+        email_context = f"""
+EMAIL {index}
+
+Sender: {email.sender}
+Recipient: {email.recipient or "Not specified"}
+Subject: {email.subject or "No subject"}
+Received: {email.received_at}
+Priority: {email.priority}
+Category: {email.category}
+
+SUMMARY:
+{email.summary or "Summary not generated yet."}
+
+KEY POINTS:
+{email.key_points or "No key points extracted."}
+
+ACTION ITEMS:
+{email.action_items or "No action items extracted."}
+
+DEADLINES:
+{email.deadlines or "No deadlines extracted."}
+
+SUGGESTED NEXT STEPS:
+{email.suggested_next_steps or "No next steps available."}
+
+EMAIL BODY:
+{(email.body or "")[:2500]}
+"""
+
+        context_parts.append(email_context)
+
+    return "\n\n".join(context_parts), selected_emails
+
+# =====================================================
+# EMAIL ASSISTANT - MAIN PAGE
+# =====================================================
+
+@login_required(login_url="login")
+def email_assistant(request, conversation_id=None):
+    """
+    Display the Email Assistant and saved conversations.
+    """
+
+    conversations = AssistantConversation.objects.filter(
+        user=request.user
+    )
+
+    active_conversation = None
+    chat_messages = []
+
+    if conversation_id is not None:
+
+        active_conversation = get_object_or_404(
+            AssistantConversation,
+            id=conversation_id,
+            user=request.user
+        )
+
+        chat_messages = active_conversation.messages.all()
+
+    context = {
+        "conversations": conversations,
+        "active_conversation": active_conversation,
+        "chat_messages": chat_messages,
+    }
+
+    return render(
+        request,
+        "email_agent/email_assistant.html",
+        context
+    )
+
+
+# =====================================================
+# EMAIL ASSISTANT - ASK QUESTION
+# =====================================================
+
+@login_required(login_url="login")
+@require_POST
+def email_assistant_ask(request):
+    """
+    Process a question, retrieve inbox context,
+    generate an answer and save the conversation.
+    """
+
+    question = request.POST.get("question", "").strip()
+
+    conversation_id = request.POST.get(
+        "conversation_id"
+    )
+
+    if not question:
+        messages.error(
+            request,
+            "Please enter a question."
+        )
+        return redirect("email_agent:email_assistant")
+
+    if len(question) > 2000:
+        messages.error(
+            request,
+            "Your question is too long. Please keep it under 2000 characters."
+        )
+        return redirect("email_agent:email_assistant")
+
+    # Retrieve an existing conversation or create a new one.
+    if conversation_id:
+
+        conversation = get_object_or_404(
+            AssistantConversation,
+            id=conversation_id,
+            user=request.user
+        )
+
+    else:
+
+        conversation = AssistantConversation.objects.create(
+            user=request.user,
+            title=question[:60]
+        )
+
+    # Save the user's question.
+    user_message = AssistantMessage.objects.create(
+        conversation=conversation,
+        role="USER",
+        content=question
+    )
+
+    try:
+
+        # Retrieve relevant inbox emails.
+        email_context, related_emails = retrieve_email_context(
+            request.user,
+            question
+        )
+
+        # Retrieve previous conversation messages.
+        previous_messages = conversation.messages.exclude(
+            id=user_message.id
+        ).order_by("-created_at")[:8]
+
+        previous_messages = list(
+            reversed(previous_messages)
+        )
+
+        history_parts = []
+
+        for message in previous_messages:
+
+            history_parts.append(
+                f"{message.role}: {message.content[:1500]}"
+            )
+
+        conversation_history = "\n\n".join(
+            history_parts
+        )
+
+        # Generate answer using Ollama.
+        answer = ask_email_assistant(
+            question=question,
+            email_context=email_context,
+            conversation_history=conversation_history
+        )
+
+        # Save the assistant response.
+        assistant_message = AssistantMessage.objects.create(
+            conversation=conversation,
+            role="ASSISTANT",
+            content=answer
+        )
+
+        # Link the emails used to generate the answer.
+        assistant_message.related_emails.set(
+            related_emails
+        )
+
+        # Update conversation activity.
+        conversation.save()
+
+        return redirect(
+            "email_agent:email_assistant_conversation",
+            conversation_id=conversation.id
+        )
+
+    except Exception:
+        import traceback
+
+        traceback.print_exc()
+
+        messages.error(
+            request,
+            "The AI assistant encountered an error. Check the Django terminal."
+    )
+
+        return redirect(
+            "email_agent:email_assistant_conversation",
+            conversation_id=conversation.id
+        )

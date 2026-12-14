@@ -17,6 +17,22 @@ urlpatterns = [
         views.generate_email_summary,
         name="generate_email_summary"
     ),
+    path(
+        "assistant/",
+        views.email_assistant,
+        name="email_assistant"
+    ),
 
+    path(
+        "assistant/<int:conversation_id>/",
+        views.email_assistant,
+        name="email_assistant_conversation"
+    ),
+
+    path(
+        "assistant/ask/",
+        views.email_assistant_ask,
+        name="email_assistant_ask"
+    ),
 
 ]
