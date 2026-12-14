@@ -263,8 +263,30 @@ def summarize_email_with_ollama(sender, subject, body):
 
     3. ACTION ITEMS:
 
-    Identify tasks or actions expected from the recipient.
-    If no action is required, return an empty list.
+    
+2. ACTION ITEMS:
+
+Carefully identify every task, action or follow-up that
+the recipient is explicitly asked or reasonably expected
+to perform.
+
+Look for:
+- Registration requirements.
+- Forms that need to be submitted.
+- Documents that need to be uploaded.
+- Applications that need to be installed.
+- Links or buttons that need to be clicked.
+- Meetings that need to be attended.
+- Reports or assignments that need to be completed.
+- Responses or confirmations that need to be sent.
+
+IMPORTANT:
+- Extract each distinct action as a separate item.
+- Write each item as a clear, actionable sentence.
+- Do not confuse information-only statements with tasks.
+- Do not invent tasks that are not supported by the email.
+- If no action is required, return an empty list.
+
 
     4. DEADLINES:
 

@@ -17,9 +17,6 @@ urlpatterns = [
         views.generate_email_summary,
         name="generate_email_summary"
     ),
-    path(
-        "email/<int:email_id>/summarize/",
-        views.generate_email_summary,
-        name="generate_email_summary"
-),
+
+
 ]

@@ -293,6 +293,62 @@
 
         </div>
 
+<!-- Action Item Extraction -->
+        <div class="summary-section">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="summary-heading">
+            ✓ Action Item Extraction
+                </h5>
+
+                <span class="badge bg-success-subtle text-success">
+            AI Extracted
+                </span>
+            </div>
+
+            {% if email.action_items or email.deadlines %}
+
+                <div class="summary-box">
+
+                    <h6 class="fw-bold mb-3">Action Items</h6>
+
+                    {% if email.action_items %}
+                        {{ email.action_items|linebreaksbr }}
+                    {% else %}
+                        <p class="text-muted small">
+                            No specific action items identified.
+                        </p>
+                    {% endif %}
+
+                    <hr>
+
+                    <h6 class="fw-bold mb-3">Deadlines</h6>
+
+                    {% if email.deadlines %}
+                        <ul class="mb-0">
+                            {% for deadline in email.deadlines %}
+                                <li class="mb-2">{{ deadline }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted small mb-0">
+                            No deadlines identified in this email.
+                        </p>
+                    {% endif %}
+
+                </div>
+
+            {% else %}
+
+                <p class="text-muted small">
+                    No extracted action items available.
+                    Generate an email summary to extract tasks and deadlines.
+                </p>
+
+            {% endif %}
+
+        </div>
+
         <!-- Original Email Body -->
         <div class="email-content">
 
