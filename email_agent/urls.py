@@ -11,7 +11,11 @@ urlpatterns = [
     path("inbox/", views.email_inbox, name="email_inbox"),
     path("workspace/", views.email_workspace, name="email_workspace"),
     path("email/<int:email_id>/", views.email_detail, name="email_detail"),
-
+    path(
+        "draft-generator/",
+        views.email_draft_generator,
+        name="email_draft_generator"
+),
     path(
         "email/<int:email_id>/summarize/",
         views.generate_email_summary,

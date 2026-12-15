@@ -6,6 +6,7 @@ from .llm_classifier import (
     classify_email_with_ollama,
     summarize_email_with_ollama,
     ask_email_assistant,
+    generate_email_draft_with_ollama,
 )
 
 from django.http import HttpResponse, request
@@ -941,3 +942,89 @@ def email_assistant_ask(request):
             "email_agent:email_assistant_conversation",
             conversation_id=conversation.id
         )
+# =====================================================
+# AI EMAIL DRAFT GENERATOR
+# =====================================================
+
+@login_required(login_url="login")
+def email_draft_generator(request):
+
+    generated_subject = ""
+    generated_body = ""
+    selected_tone = "Professional"
+    instructions = ""
+
+    if request.method == "POST":
+
+        instructions = request.POST.get(
+            "instructions", ""
+        ).strip()
+
+        selected_tone = request.POST.get(
+            "tone", "Professional"
+        )
+
+        allowed_tones = [
+            "Professional",
+            "Formal",
+            "Friendly",
+            "Apologetic"
+        ]
+
+        if selected_tone not in allowed_tones:
+            selected_tone = "Professional"
+
+        if not instructions:
+
+            messages.error(
+                request,
+                "Please describe the email you want to generate."
+            )
+
+        elif len(instructions) > 3000:
+
+            messages.error(
+                request,
+                "Instructions must be under 3000 characters."
+            )
+
+        else:
+
+            try:
+
+                result = generate_email_draft_with_ollama(
+                    instructions=instructions,
+                    tone=selected_tone
+                )
+
+                generated_subject = result["subject"]
+                generated_body = result["body"]
+
+                messages.success(
+                    request,
+                    "Your email draft has been generated successfully."
+                )
+
+            except Exception:
+
+                logging.exception(
+                    "Email draft generation failed."
+                )
+
+                messages.error(
+                    request,
+                    "Unable to generate the email draft. Check whether Ollama is running."
+                )
+
+    context = {
+        "instructions": instructions,
+        "selected_tone": selected_tone,
+        "generated_subject": generated_subject,
+        "generated_body": generated_body,
+    }
+
+    return render(
+        request,
+        "email_agent/email_draft_generator.html",
+        context
+    )

@@ -1,0 +1,220 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Email Draft Generator</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 35px;
+            font-family: Arial, sans-serif;
+            background: #f5f7fb;
+            color: #202938;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+
+        .header p {
+            color: #687386;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            border: 1px solid #e5e9f0;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        textarea, input, select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #d8deea;
+            border-radius: 7px;
+            font-size: 15px;
+            margin-bottom: 20px;
+            font-family: inherit;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .draft-body {
+            min-height: 250px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 7px;
+            background: #2457d6;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1945b5;
+        }
+
+        .copy-btn {
+            background: #273449;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            padding: 12px;
+            background: #edf3ff;
+            border-radius: 7px;
+            margin-bottom: 15px;
+        }
+
+        .output-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>AI Email Draft Generator</h1>
+        <p>Generate professional emails using artificial intelligence.</p>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="panel">
+
+        <h2>Create a New Email</h2>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <label for="instructions">
+                What should the email be about?
+            </label>
+
+            <textarea
+                id="instructions"
+                name="instructions"
+                placeholder="Example: Write an email to my project guide requesting an extension for submitting my final-year project."
+                required
+            >{{ instructions }}</textarea>
+
+            <label for="tone">Select Email Tone</label>
+
+            <select id="tone" name="tone">
+                <option value="Professional" {% if selected_tone == "Professional" %}selected{% endif %}>Professional</option>
+                <option value="Formal" {% if selected_tone == "Formal" %}selected{% endif %}>Formal</option>
+                <option value="Friendly" {% if selected_tone == "Friendly" %}selected{% endif %}>Friendly</option>
+                <option value="Apologetic" {% if selected_tone == "Apologetic" %}selected{% endif %}>Apologetic</option>
+            </select>
+
+            <button type="submit">
+                Generate Email Draft
+            </button>
+
+        </form>
+
+    </div>
+
+    {% if generated_subject or generated_body %}
+
+    <div class="panel">
+
+        <div class="output-heading">
+            <h2>Generated Email</h2>
+            <button class="copy-btn" type="button" onclick="copyDraft()">
+                Copy Complete Email
+            </button>
+        </div>
+
+        <label for="subject">Subject</label>
+
+        <input
+            type="text"
+            id="subject"
+            value="{{ generated_subject }}"
+        >
+
+        <label for="body">Email Body</label>
+
+        <textarea
+            id="body"
+            class="draft-body"
+        >{{ generated_body }}</textarea>
+
+        <p id="copy-status"></p>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+    function copyDraft() {
+        const subject = document.getElementById("subject").value;
+        const body = document.getElementById("body").value;
+
+        const completeEmail = "Subject: " + subject + "\n\n" + body;
+
+        navigator.clipboard.writeText(completeEmail)
+            .then(() => {
+                document.getElementById("copy-status").textContent =
+                    "Email copied successfully!";
+            })
+            .catch(() => {
+                document.getElementById("copy-status").textContent =
+                    "Unable to copy. Please copy the text manually.";
+            });
+    }
+</script>
+
+</body>
+</html>

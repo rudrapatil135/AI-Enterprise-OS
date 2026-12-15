@@ -482,3 +482,88 @@ The answer must be a string.
         raise ValueError("Ollama returned an empty answer.")
 
     return answer.strip()
+
+# =====================================================
+# AI EMAIL DRAFT GENERATOR
+# =====================================================
+
+EMAIL_DRAFT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "subject": {
+            "type": "string"
+        },
+        "body": {
+            "type": "string"
+        }
+    },
+    "required": ["subject", "body"]
+}
+
+
+def generate_email_draft_with_ollama(instructions, tone="Professional"):
+    """
+    Generate a new email draft using Ollama.
+
+    Returns:
+        dict: subject and body
+    """
+
+    allowed_tones = [
+        "Professional",
+        "Formal",
+        "Friendly",
+        "Apologetic"
+    ]
+
+    if tone not in allowed_tones:
+        tone = "Professional"
+
+    prompt = f"""
+You are an expert business email writing assistant.
+
+Generate a complete email based on the user's instructions.
+
+USER INSTRUCTIONS:
+{instructions[:3000]}
+
+TONE:
+{tone}
+
+RULES:
+
+1. Generate a clear and relevant subject.
+2. Write a complete email body.
+3. Follow the selected tone.
+4. Use natural and professional language.
+5. Do not invent personal details, company names,
+   dates or commitments.
+6. If recipient details are unavailable, use
+   an appropriate general greeting.
+7. Do not include explanations outside the email.
+8. Do not include a fabricated sender name.
+9. Keep the email concise and meaningful.
+
+Return a JSON object containing:
+- subject
+- body
+"""
+
+    result = generate_ollama_response(
+        prompt,
+        EMAIL_DRAFT_SCHEMA
+    )
+
+    subject = result.get("subject")
+    body = result.get("body")
+
+    if not isinstance(subject, str) or not subject.strip():
+        raise ValueError("Ollama returned an invalid email subject.")
+
+    if not isinstance(body, str) or not body.strip():
+        raise ValueError("Ollama returned an invalid email body.")
+
+    return {
+        "subject": subject.strip(),
+        "body": body.strip()
+    }

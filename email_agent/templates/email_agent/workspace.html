@@ -741,15 +741,23 @@
                     </a>
                 </div>
 
-                <div class="module">
+               <a href="{% url 'email_agent:email_draft_generator' %}"
+                    class="module"
+                    style="text-decoration: none; color: inherit;">
+
                     <div class="module-icon" style="background: #fce7f3; color: #db2777;">
-                        <i data-lucide="pen-tool"></i>
+                    <i data-lucide="pen-tool"></i>
                     </div>
+
                     <h3>Draft Generator</h3>
-                    <p>Generate professional, tailored responses using AI based on simple prompts.</p>
-                    <span class="module-link">Coming Soon</span>
-                </div>
-            </section>
+
+                    <p>
+                        Generate professional, tailored responses using AI based on simple prompts.
+                    </p>
+
+                    <span class="module-link">Open Draft Generator →</span><i data-lucide="arrow-right"></i>
+
+                </a>
 
             <!-- Recent Emails Panel -->
             <section class="email-panel">
