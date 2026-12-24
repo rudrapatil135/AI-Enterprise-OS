@@ -1,0 +1,1452 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Document Intelligence</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px 15px;
+            color: #243b55;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 20px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            font-size: 21px;
+            margin-top: 25px;
+        }
+
+        h3 {
+            font-size: 17px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .upload-box {
+            border: 2px dashed #aab7c4;
+            border-radius: 10px;
+            padding: 30px 15px;
+            text-align: center;
+            background: #fafcff;
+        }
+
+        input[type="file"] {
+            display: block;
+            width: 100%;
+            margin: 20px 0;
+        }
+
+        button {
+            background: #243b55;
+            color: white;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 4px;
+        }
+
+        button:hover {
+            background: #141e30;
+        }
+
+        button:disabled {
+            background: #8795a5;
+            cursor: not-allowed;
+        }
+
+        .secondary-button {
+            background: #536779;
+        }
+
+        .delete-button {
+            background: #b83232;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd5df;
+            border-radius: 6px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+
+        textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        .result-section,
+        .history-section,
+        .ai-section {
+            margin-top: 30px;
+            padding: 22px;
+            border-radius: 8px;
+            background: #f8fafc;
+            border: 1px solid #e1e7ef;
+        }
+
+        .result-section {
+            display: none;
+        }
+
+        .details {
+            color: #666;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .preview {
+            max-height: 250px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            color: #555;
+            font-size: 13px;
+        }
+
+        .summary {
+            color: #333;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .summary h3 {
+            color: #243b55;
+        }
+
+        .summary ul,
+        .summary ol {
+            padding-left: 25px;
+            line-height: 1.8;
+        }
+
+        #status,
+        #aiStatus,
+        #questionStatus {
+            text-align: center;
+            margin: 18px 0;
+            font-weight: bold;
+            line-height: 1.5;
+        }
+
+        .success {
+            color: #18834b;
+        }
+
+        .error {
+            color: #c62828;
+        }
+
+        .ai-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 15px 0;
+        }
+
+        .answer-box {
+            display: none;
+            background: white;
+            border: 1px solid #dce3eb;
+            padding: 15px;
+            border-radius: 7px;
+            margin-top: 15px;
+            line-height: 1.7;
+        }
+
+        .history-item {
+            background: white;
+            border: 1px solid #e1e7ef;
+            border-radius: 7px;
+            padding: 13px;
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .history-item p {
+            margin: 5px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .empty-message {
+            color: #777;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 18px;
+            }
+
+            .history-item {
+                align-items: flex-start;
+            }
+
+            .ai-actions {
+                flex-direction: column;
+            }
+
+            .ai-actions button {
+                width: 100%;
+            }
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            margin: 18px 0;
+            border: 1px solid #dce3eb;
+            border-radius: 10px;
+        }
+
+        .ai-table {
+            width: 100%;
+            min-width: 500px;
+            border-collapse: collapse;
+            background: #ffffff;
+            font-size: 14px;
+        }
+
+        .ai-table th {
+            background: #1e3a5f;
+            color: #ffffff;
+            padding: 13px 15px;
+            text-align: left;
+            font-weight: 600;
+            border: 1px solid #dce3eb;
+        }
+
+        .ai-table td {
+            padding: 12px 15px;
+            border: 1px solid #dce3eb;
+            color: #334155;
+            vertical-align: top;
+            line-height: 1.6;
+        }
+
+        .ai-table tbody tr:nth-child(even) {
+            background: #f4f7fb;
+        }
+
+        .ai-table tbody tr:hover {
+            background: #eaf1f9;
+        }
+
+        .answer-box {
+            overflow-wrap: anywhere;
+        }
+
+        .saved-analysis-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin: 10px 0;
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        .saved-analysis-item > summary {
+            padding: 14px 18px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #1e293b;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .saved-analysis-item > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .saved-analysis-item > summary::after {
+            content: "+";
+            font-size: 20px;
+            color: #64748b;
+        }
+
+        .saved-analysis-item[open] > summary::after {
+            content: "−";
+        }
+
+        .saved-analysis-item > summary:hover {
+            background: #f8fafc;
+        }
+
+        .saved-analysis-item > .summary {
+            padding: 16px 18px;
+            border-top: 1px solid #e2e8f0;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>AI Document Intelligence</h1>
+
+    <p class="subtitle">
+        Upload, manage and intelligently analyze your enterprise documents.
+    </p>
+
+    <form id="csrfForm">
+        {% csrf_token %}
+    </form>
+
+    <!-- Document Upload -->
+
+    <form id="uploadForm"
+          action="/api/document-agent/upload/"
+          method="POST"
+          enctype="multipart/form-data">
+
+        {% csrf_token %}
+
+        <div class="upload-box">
+
+            <h2>Upload Document</h2>
+
+            <p>Select a document to get started.</p>
+
+            <input type="file"
+                   id="fileInput"
+                   name="file"
+                   accept=".pdf,.docx,.txt"
+                   required>
+
+            <button type="submit" id="uploadButton">
+                Upload Document
+            </button>
+
+            <p class="details">
+                Supported formats: PDF, DOCX, TXT<br>
+                Maximum file size: 10 MB
+            </p>
+
+        </div>
+
+    </form>
+
+    <div id="status" role="status" aria-live="polite"></div>
+
+    <!-- Document Results -->
+
+    <div id="resultSection" class="result-section">
+
+        <h2>Document Information</h2>
+
+        <p id="documentTitle" class="details"></p>
+        <p id="documentId" class="details"></p>
+        <p id="characterCount" class="details"></p>
+
+        <h2>Extracted Text Preview</h2>
+
+        <div id="textPreview" class="preview"></div>
+
+        <!-- AI Intelligence -->
+
+        <div class="ai-section">
+
+            <h2>AI Document Intelligence</h2>
+
+            <p class="details">
+                Select the AI operation you want to perform.
+                AI processing starts only when you click an action.
+            </p>
+
+            <div class="ai-actions">
+
+                <button type="button" id="summaryButton">
+                    Generate Summary
+                </button>
+
+                <button type="button" id="keyPointsButton">
+                    Extract Key Points
+                </button>
+
+                <button type="button" id="datesButton">
+                    Extract Important Dates
+                </button>
+
+            </div>
+
+            <h3>Custom Instructions</h3>
+
+            <textarea id="customInstruction"
+                      maxlength="1000"
+                      placeholder="Example: Extract all financial information from this document..."></textarea>
+
+            <button type="button" id="customAnalysisButton">
+                Analyze Document
+            </button>
+
+            <div id="aiStatus" role="status" aria-live="polite"></div>
+
+            <div id="aiResultBox" class="answer-box">
+
+                <h3 id="aiResultTitle">AI Result</h3>
+
+                <div id="aiResult" class="summary"></div>
+
+            </div>
+
+        </div>
+
+        <!-- Ask AI -->
+
+        <div class="ai-section">
+
+            <h2>Ask AI About Your Document</h2>
+
+            <p class="details">
+                Ask any question related to the uploaded document.
+            </p>
+
+            <form id="questionForm">
+
+                <textarea id="questionInput"
+                          maxlength="1000"
+                          placeholder="Example: What is the main objective of this document?"
+                          required></textarea>
+
+                <button type="submit" id="questionButton">
+                    Ask AI
+                </button>
+
+            </form>
+
+            <div id="questionStatus"
+                 role="status"
+                 aria-live="polite"></div>
+
+            <div id="answerBox" class="answer-box">
+
+                <h3>AI Answer</h3>
+
+                <div id="answer" class="summary"></div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Saved AI Analysis History -->
+
+    <div id="savedAnalysisSection" class="answer-box" style="display: none;">
+
+        <h2>Saved AI Analysis History</h2>
+
+        <p class="details">
+            Previously generated AI responses for this document.
+        </p>
+
+        <div id="savedAnalysisList"></div>
+
+    </div>
+
+
+    <!-- Document History -->
+
+    <div class="history-section">
+
+        <h2>My Document History</h2>
+
+        <p class="details">
+            View and manage your previously uploaded documents.
+        </p>
+
+        <button type="button"
+                class="secondary-button"
+                id="refreshHistoryButton">
+            Refresh History
+        </button>
+
+        <div id="historyList">
+            <p class="empty-message">Loading documents...</p>
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    const uploadForm = document.getElementById("uploadForm");
+    const uploadButton = document.getElementById("uploadButton");
+    const fileInput = document.getElementById("fileInput");
+
+    const statusBox = document.getElementById("status");
+    const resultSection = document.getElementById("resultSection");
+
+    const questionForm = document.getElementById("questionForm");
+    const questionButton = document.getElementById("questionButton");
+    const questionInput = document.getElementById("questionInput");
+
+    const questionStatus = document.getElementById("questionStatus");
+    const answerBox = document.getElementById("answerBox");
+
+    const historyList = document.getElementById("historyList");
+    const refreshHistoryButton =
+        document.getElementById("refreshHistoryButton");
+
+    const summaryButton = document.getElementById("summaryButton");
+    const keyPointsButton = document.getElementById("keyPointsButton");
+    const datesButton = document.getElementById("datesButton");
+    const customAnalysisButton =
+        document.getElementById("customAnalysisButton");
+
+    const aiStatus = document.getElementById("aiStatus");
+    const aiResultBox = document.getElementById("aiResultBox");
+
+    let currentDocumentId = null;
+    let currentDocumentHasText = false;
+
+
+    // Get CSRF token
+
+    function getCSRFToken() {
+
+        return document.querySelector(
+            '#csrfForm input[name="csrfmiddlewaretoken"]'
+        ).value;
+
+    }
+
+
+    // Safely format AI-generated Markdown
+
+    function renderMarkdown(markdown) {
+
+        const escapeHTML = (text) => {
+            return String(text).replace(/[&<>"']/g, function(character) {
+                return {
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#039;"
+                }[character];
+            });
+        };
+
+        const lines = String(markdown || "").split(/\r?\n/);
+
+        let html = "";
+        let listType = null;
+
+        function closeList() {
+            if (listType) {
+                html += listType === "ul" ? "</ul>" : "</ol>";
+                listType = null;
+            }
+        }
+
+        function formatBold(text) {
+            return text.replace(
+                /\*\*(.*?)\*\*/g,
+                "<strong>$1</strong>"
+            );
+        }
+
+        function parseTableRow(line) {
+            let row = line.trim();
+
+            if (row.startsWith("|")) {
+                row = row.slice(1);
+            }
+
+            if (row.endsWith("|")) {
+                row = row.slice(0, -1);
+            }
+
+            return row.split("|").map(cell => cell.trim());
+        }
+
+        function isTableStart(index) {
+
+            if (index + 1 >= lines.length) {
+                return false;
+            }
+
+            if (!lines[index].includes("|")) {
+                return false;
+            }
+
+            const headers = parseTableRow(lines[index]);
+            const separators = parseTableRow(lines[index + 1]);
+
+            return headers.length > 0 &&
+                headers.length === separators.length &&
+                separators.every(cell => /^:?-{3,}:?$/.test(cell));
+
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+
+            let line = lines[i].trim();
+
+            if (!line) {
+                closeList();
+                continue;
+            }
+
+            // Markdown table rendering
+            if (isTableStart(i)) {
+
+                closeList();
+
+                const headers = parseTableRow(line);
+
+                i += 2;
+
+                html += '<div class="table-wrapper">';
+                html += '<table class="ai-table">';
+                html += "<thead><tr>";
+
+                headers.forEach(cell => {
+                    html += "<th>" +
+                        formatBold(escapeHTML(cell)) +
+                        "</th>";
+                });
+
+                html += "</tr></thead><tbody>";
+
+                while (
+                    i < lines.length &&
+                    lines[i].trim() &&
+                    lines[i].includes("|")
+                ) {
+
+                    const cells = parseTableRow(lines[i]);
+
+                    html += "<tr>";
+
+                    for (let column = 0; column < headers.length; column++) {
+
+                        const cellValue = cells[column] || "";
+
+                        html += "<td>" +
+                            formatBold(escapeHTML(cellValue)) +
+                            "</td>";
+
+                    }
+
+                    html += "</tr>";
+
+                    i++;
+
+                }
+
+                html += "</tbody></table></div>";
+
+                i--;
+
+                continue;
+
+            }
+
+            // Headings
+            if (/^#{1,3}\s/.test(line)) {
+
+                closeList();
+
+                html += "<h3>" +
+                    formatBold(
+                        escapeHTML(line.replace(/^#{1,3}\s*/, ""))
+                    ) +
+                    "</h3>";
+
+            }
+
+            // Bold headings
+            else if (/^\*\*.*\*\*$/.test(line)) {
+
+                closeList();
+
+                html += "<h3>" +
+                    formatBold(escapeHTML(line)) +
+                    "</h3>";
+
+            }
+
+            // Bullet lists
+            else if (/^[-*]\s/.test(line)) {
+
+                if (listType !== "ul") {
+                    closeList();
+                    html += "<ul>";
+                    listType = "ul";
+                }
+
+                html += "<li>" +
+                    formatBold(
+                        escapeHTML(line.replace(/^[-*]\s*/, ""))
+                    ) +
+                    "</li>";
+
+            }
+
+            // Numbered lists
+            else if (/^\d+[.)]\s/.test(line)) {
+
+                if (listType !== "ol") {
+                    closeList();
+                    html += "<ol>";
+                    listType = "ol";
+                }
+
+                html += "<li>" +
+                    formatBold(
+                        escapeHTML(line.replace(/^\d+[.)]\s*/, ""))
+                    ) +
+                    "</li>";
+
+            }
+
+            // Normal paragraphs
+            else {
+
+                closeList();
+
+                html += "<p>" +
+                    formatBold(escapeHTML(line)) +
+                    "</p>";
+
+            }
+
+        }
+
+        closeList();
+
+        return html;
+
+    }
+
+
+    // Display previously saved AI analyses in collapsible sections
+
+    function renderSavedAnalyses(analyses) {
+
+        const section = document.getElementById("savedAnalysisSection");
+        const list = document.getElementById("savedAnalysisList");
+
+        list.innerHTML = "";
+
+        if (!analyses || analyses.length === 0) {
+            section.style.display = "none";
+            return;
+        }
+
+        const titles = {
+            "SUMMARY": "Summary",
+            "KEY_POINTS": "Key Points",
+            "IMPORTANT_DATES": "Important Dates",
+            "CUSTOM_ANALYSIS": "Custom Analysis",
+            "ASK_AI": "Ask AI"
+        };
+
+        analyses.forEach(function(analysis) {
+
+            const details = document.createElement("details");
+            details.className = "saved-analysis-item";
+
+            const heading = document.createElement("summary");
+
+            const title = titles[analysis.analysis_type] || analysis.analysis_type;
+
+            heading.textContent = analysis.analysis_type === "ASK_AI"
+                ? "Ask AI — " + (analysis.instruction || "Question")
+                : title;
+
+            details.appendChild(heading);
+
+            const content = document.createElement("div");
+            content.className = "summary";
+
+            if (analysis.analysis_type === "CUSTOM_ANALYSIS" && analysis.instruction) {
+                const instruction = document.createElement("p");
+                instruction.textContent = "Instruction: " + analysis.instruction;
+                content.appendChild(instruction);
+            }
+
+            if (analysis.analysis_type === "ASK_AI" && analysis.instruction) {
+                const question = document.createElement("p");
+                question.textContent = "Question: " + analysis.instruction;
+                content.appendChild(question);
+            }
+
+            const response = document.createElement("div");
+            response.innerHTML = renderMarkdown(analysis.response || "");
+            content.appendChild(response);
+
+            if (analysis.created_at) {
+                const date = document.createElement("small");
+                date.textContent = "Generated: " +
+                    new Date(analysis.created_at).toLocaleString();
+                content.appendChild(date);
+            }
+
+            details.appendChild(content);
+            list.appendChild(details);
+
+        });
+
+        section.style.display = "block";
+
+    }
+
+    // Display selected document
+
+    function displayDocument(data) {
+
+        currentDocumentId = data.id || data.document_id;
+
+        document.getElementById("documentTitle").textContent =
+            "Document: " + data.title;
+
+        document.getElementById("documentId").textContent =
+            "Document ID: " + currentDocumentId;
+
+        const characterCount = data.extracted_text
+            ? data.extracted_text.length
+            : data.extracted_text_characters || 0;
+
+        document.getElementById("characterCount").textContent =
+            "Extracted characters: " + characterCount;
+
+        document.getElementById("textPreview").textContent =
+            data.extracted_text_preview ||
+            (data.extracted_text
+                ? data.extracted_text.substring(0, 500)
+                : "No readable text found.");
+
+        aiResultBox.style.display = "none";
+        answerBox.style.display = "none";
+        renderSavedAnalyses(data.analyses || []);
+
+        aiStatus.textContent = "";
+        questionStatus.textContent = "";
+
+        const hasText = characterCount > 0;
+        currentDocumentHasText = hasText;
+
+        summaryButton.disabled = !hasText;
+        keyPointsButton.disabled = !hasText;
+        datesButton.disabled = !hasText;
+        customAnalysisButton.disabled = !hasText;
+        questionButton.disabled = !hasText;
+
+        resultSection.style.display = "block";
+
+        resultSection.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+    }
+
+
+    // Upload document without automatic AI processing
+
+    uploadForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        if (!fileInput.files.length) {
+
+            statusBox.textContent = "Please select a document.";
+            statusBox.className = "error";
+
+            return;
+
+        }
+
+        const file = fileInput.files[0];
+
+        if (file.size > 10 * 1024 * 1024) {
+
+            statusBox.textContent =
+                "File size must not exceed 10 MB.";
+
+            statusBox.className = "error";
+
+            return;
+
+        }
+
+        uploadButton.disabled = true;
+        uploadButton.textContent = "Uploading...";
+
+        statusBox.textContent =
+            "Uploading document and extracting text. Please wait...";
+
+        statusBox.className = "";
+
+        resultSection.style.display = "none";
+
+        const formData = new FormData(uploadForm);
+
+        try {
+
+            const response = await fetch(uploadForm.action, {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || data.message || "Upload failed."
+                );
+
+            }
+
+            displayDocument(data);
+
+            statusBox.textContent = data.message;
+            statusBox.className = "success";
+
+            fileInput.value = "";
+
+            await loadDocumentHistory();
+
+        }
+
+        catch (error) {
+
+            statusBox.textContent = error.message;
+            statusBox.className = "error";
+
+        }
+
+        finally {
+
+            uploadButton.disabled = false;
+            uploadButton.textContent = "Upload Document";
+
+        }
+
+    });
+
+
+    // Common AI action handler
+
+    async function runAIAction(url, title, extraData = {}) {
+
+        if (!currentDocumentId) {
+
+            aiStatus.textContent = "Please select a document first.";
+            aiStatus.className = "error";
+
+            return;
+
+        }
+
+        const buttons = [
+            summaryButton,
+            keyPointsButton,
+            datesButton,
+            customAnalysisButton
+        ];
+
+        buttons.forEach(button => button.disabled = true);
+
+        aiStatus.textContent = "AI is processing your request. Please wait...";
+        aiStatus.className = "";
+
+        aiResultBox.style.display = "none";
+
+        try {
+
+            const formData = new FormData();
+
+            formData.append("document_id", currentDocumentId);
+            formData.append("csrfmiddlewaretoken", getCSRFToken());
+
+            Object.entries(extraData).forEach(([key, value]) => {
+                formData.append(key, value);
+            });
+
+            const response = await fetch(url, {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || "AI processing failed."
+                );
+
+            }
+
+            const result = data.summary || data.result;
+
+            if (!result) {
+                throw new Error("No result was returned by AI.");
+            }
+
+            document.getElementById("aiResultTitle").textContent = title;
+
+            document.getElementById("aiResult").innerHTML =
+                renderMarkdown(result);
+
+            aiResultBox.style.display = "block";
+
+            aiStatus.textContent = data.message;
+            aiStatus.className = "success";
+
+        }
+
+        catch (error) {
+
+            aiStatus.textContent = error.message;
+            aiStatus.className = "error";
+
+        }
+
+        finally {
+
+            buttons.forEach(button => {
+                button.disabled = !hasReadableText();
+            });
+
+        }
+
+    }
+
+
+    // Check whether selected document has readable text
+
+    function hasReadableText() {
+
+        return Boolean(currentDocumentId) && currentDocumentHasText;
+
+    }
+
+
+    // Generate summary
+
+    summaryButton.addEventListener("click", function() {
+
+        runAIAction(
+            "/api/document-agent/summary/",
+            "AI Generated Summary"
+        );
+
+    });
+
+
+    // Extract key points
+
+    keyPointsButton.addEventListener("click", function() {
+
+        runAIAction(
+            "/api/document-agent/key-points/",
+            "Important Key Points"
+        );
+
+    });
+
+
+    // Extract important dates
+
+    datesButton.addEventListener("click", function() {
+
+        runAIAction(
+            "/api/document-agent/important-dates/",
+            "Important Dates and Deadlines"
+        );
+
+    });
+
+
+    // Custom instructions
+
+    customAnalysisButton.addEventListener("click", function() {
+
+        const instruction =
+            document.getElementById("customInstruction").value.trim();
+
+        if (!instruction) {
+
+            aiStatus.textContent =
+                "Please enter your custom instructions.";
+
+            aiStatus.className = "error";
+
+            return;
+
+        }
+
+        runAIAction(
+            "/api/document-agent/custom-analysis/",
+            "Custom Document Analysis",
+            { instruction: instruction }
+        );
+
+    });
+
+
+    // Ask questions about selected document
+
+    questionForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        if (!currentDocumentId) {
+
+            questionStatus.textContent =
+                "Please select a document first.";
+
+            questionStatus.className = "error";
+
+            return;
+
+        }
+
+        const question = questionInput.value.trim();
+
+        if (!question) {
+
+            questionStatus.textContent =
+                "Please enter a question.";
+
+            questionStatus.className = "error";
+
+            return;
+
+        }
+
+        questionButton.disabled = true;
+        questionButton.textContent = "Thinking...";
+
+        questionStatus.textContent =
+            "Generating answer. Please wait...";
+
+        questionStatus.className = "";
+
+        answerBox.style.display = "none";
+
+        try {
+
+            const formData = new FormData();
+
+            formData.append("document_id", currentDocumentId);
+            formData.append("question", question);
+            formData.append("csrfmiddlewaretoken", getCSRFToken());
+
+            const response = await fetch(
+                "/api/document-agent/ask/",
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || "Unable to generate answer."
+                );
+
+            }
+
+            document.getElementById("answer").innerHTML =
+                renderMarkdown(data.answer);
+
+            answerBox.style.display = "block";
+
+            questionStatus.textContent =
+                "Answer generated successfully.";
+
+            questionStatus.className = "success";
+
+        }
+
+        catch (error) {
+
+            questionStatus.textContent = error.message;
+            questionStatus.className = "error";
+
+        }
+
+        finally {
+
+            questionButton.disabled = !hasReadableText();
+            questionButton.textContent = "Ask AI";
+
+        }
+
+    });
+
+
+    // Load document history
+
+    async function loadDocumentHistory() {
+
+        historyList.innerHTML =
+            '<p class="empty-message">Loading documents...</p>';
+
+        try {
+
+            const response = await fetch(
+                "/api/document-agent/history/"
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || "Unable to load document history."
+                );
+
+            }
+
+            historyList.innerHTML = "";
+
+            if (!data.documents.length) {
+
+                historyList.innerHTML =
+                    '<p class="empty-message">No documents uploaded yet.</p>';
+
+                return;
+
+            }
+
+            data.documents.forEach(function(documentItem) {
+
+                const item = document.createElement("div");
+                item.className = "history-item";
+
+                const information = document.createElement("div");
+
+                const title = document.createElement("p");
+                title.textContent = documentItem.title;
+
+                const fileType = document.createElement("p");
+                fileType.textContent =
+                    "Type: " + documentItem.file_type;
+
+                const date = document.createElement("p");
+                date.textContent =
+                    "Uploaded: " +
+                    new Date(documentItem.uploaded_at).toLocaleString();
+
+                information.appendChild(title);
+                information.appendChild(fileType);
+                information.appendChild(date);
+
+                const actions = document.createElement("div");
+
+                const viewButton = document.createElement("button");
+                viewButton.textContent = "View";
+
+                viewButton.addEventListener("click", function() {
+                    loadDocumentDetails(documentItem.id);
+                });
+
+                const deleteButton = document.createElement("button");
+                deleteButton.textContent = "Delete";
+                deleteButton.className = "delete-button";
+
+                deleteButton.addEventListener("click", function() {
+                    deleteDocument(documentItem.id);
+                });
+
+                actions.appendChild(viewButton);
+                actions.appendChild(deleteButton);
+
+                item.appendChild(information);
+                item.appendChild(actions);
+
+                historyList.appendChild(item);
+
+            });
+
+        }
+
+        catch (error) {
+
+            historyList.innerHTML = "";
+
+            const message = document.createElement("p");
+            message.className = "error";
+            message.textContent = error.message;
+
+            historyList.appendChild(message);
+
+        }
+
+    }
+
+
+    // Load details of selected document
+
+    async function loadDocumentDetails(documentId) {
+
+        statusBox.textContent = "Loading document details...";
+        statusBox.className = "";
+
+        try {
+
+            const response = await fetch(
+                "/api/document-agent/detail/" + documentId + "/"
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || "Unable to load document."
+                );
+
+            }
+
+            displayDocument(data);
+
+            statusBox.textContent = "Document loaded successfully.";
+            statusBox.className = "success";
+
+        }
+
+        catch (error) {
+
+            statusBox.textContent = error.message;
+            statusBox.className = "error";
+
+        }
+
+    }
+
+
+    // Delete selected document
+
+    async function deleteDocument(documentId) {
+
+        const confirmation = confirm(
+            "Are you sure you want to delete this document?"
+        );
+
+        if (!confirmation) {
+            return;
+        }
+
+        try {
+
+            const formData = new FormData();
+
+            formData.append("csrfmiddlewaretoken", getCSRFToken());
+
+            const response = await fetch(
+                "/api/document-agent/delete/" + documentId + "/",
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || "Unable to delete document."
+                );
+
+            }
+
+            if (String(currentDocumentId) === String(documentId)) {
+
+                currentDocumentId = null;
+                resultSection.style.display = "none";
+
+            }
+
+            statusBox.textContent = data.message;
+            statusBox.className = "success";
+
+            await loadDocumentHistory();
+
+        }
+
+        catch (error) {
+
+            statusBox.textContent = error.message;
+            statusBox.className = "error";
+
+        }
+
+    }
+
+
+    // Refresh history
+
+    refreshHistoryButton.addEventListener("click", function() {
+        loadDocumentHistory();
+    });
+
+
+    // Load history when page opens
+
+    document.addEventListener("DOMContentLoaded", function() {
+        loadDocumentHistory();
+    });
+
+</script>
+
+</body>
+</html>
