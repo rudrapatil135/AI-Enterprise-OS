@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "base",
     "accounts",
     "email_agent",
+    "document_agent",
 ]
 
 MIDDLEWARE = [
@@ -140,3 +141,7 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+# Uploaded document storage
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
